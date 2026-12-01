@@ -8,32 +8,14 @@
 // ========================================
 
 import { products } from "./products.js";
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { db } from "./firebase.js";
 
 import {
-    getFirestore,
     collection,
     onSnapshot,
     doc,
     runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-
-// ========================================
-// CONFIGURACIÓN DE FIREBASE
-// ========================================
-
-const firebaseConfig = {
-    apiKey: "AIzaSyBy00enQnSatLMAKhCQHOAaj1Y8CNq7Chg",
-    authDomain: "velore-142dd.firebaseapp.com",
-    projectId: "velore-142dd",
-    storageBucket: "velore-142dd.firebasestorage.app",
-    messagingSenderId: "332935220819",
-    appId: "1:332935220819:web:95e0c135dd19025fabc0a6"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
 
 // ========================================
 // ELEMENTOS HTML
@@ -60,13 +42,12 @@ let cart = JSON.parse(localStorage.getItem("velore-cart")) || [];
 let currentCategory = "all";
 let stockReady = false;
 
-// El inventario se obtiene desde Firebase.
 products.forEach(product => {
     product.stock = 0;
 });
 
 // ========================================
-// ESTILOS PARA FUNCIONES ADICIONALES
+// ESTILOS ADICIONALES
 // ========================================
 
 const extraStyles = document.createElement("style");
@@ -453,6 +434,8 @@ onSnapshot(
 
     snapshot => {
 
+        console.log("Firebase conectado. Documentos recibidos:", snapshot.size);
+
         snapshot.forEach(documentSnapshot => {
 
             const product = products.find(
@@ -473,7 +456,6 @@ onSnapshot(
 
         stockReady = true;
 
-        // Revisar las cantidades del carrito.
         cart = cart.filter(item => {
 
             const product = products.find(
@@ -506,6 +488,8 @@ onSnapshot(
             "Error al consultar Firebase:",
             error
         );
+
+        stockReady = false;
 
         alert(
             "No se pudo conectar con el inventario de VÉLORÉ. " +
@@ -685,8 +669,6 @@ function updateCart() {
 
     saveCart();
 
-    // Botones para cambiar cantidades.
-
     document.querySelectorAll(".quantity-button").forEach(button => {
 
         button.addEventListener("click", () => {
@@ -706,8 +688,6 @@ function updateCart() {
         });
 
     });
-
-    // Botones para eliminar productos.
 
     document.querySelectorAll(".remove-button").forEach(button => {
 
@@ -916,8 +896,6 @@ document.getElementById("checkout-form").addEventListener("submit", async event 
 
     }
 
-    // Guardar una copia de los productos del carrito.
-
     const purchaseItems = cart.map(item => ({
         id: item.id,
         quantity: item.quantity
@@ -933,15 +911,9 @@ document.getElementById("checkout-form").addEventListener("submit", async event 
 
     try {
 
-        // ========================================
-        // DESCONTAR EXISTENCIAS EN FIREBASE
-        // ========================================
-
         await runTransaction(db, async transaction => {
 
             const productDocuments = [];
-
-            // Primero se consultan todos los productos.
 
             for (const item of purchaseItems) {
 
@@ -982,23 +954,15 @@ document.getElementById("checkout-form").addEventListener("submit", async event 
 
             }
 
-            // Después se actualizan las existencias.
-
             productDocuments.forEach(item => {
 
                 transaction.update(item.ref, {
-
                     stock: item.stock - item.quantity
-
                 });
 
             });
 
         });
-
-        // ========================================
-        // COMPRA COMPLETADA
-        // ========================================
 
         const purchaseTotal = purchaseItems.reduce((total, item) => {
 
