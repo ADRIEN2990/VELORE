@@ -815,9 +815,7 @@ footer p {
     }
 }
 
-/* ==========================================
-   ACCESIBILIDAD
-========================================== */
+/* ACCESIBILIDAD */
 
 @media (prefers-reduced-motion: reduce) {
 
